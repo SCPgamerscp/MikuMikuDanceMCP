@@ -1,0 +1,59 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mmd-mcp-server"
+version = "0.1.0"
+description = "MikuMikuDance (MMD) MCP server - control MMD motion, camera, lighting and rendering from LLMs"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "mmd-mcp-server contributors" }]
+keywords = ["mmd", "mikumikudance", "mcp", "vmd", "pmx", "llm"]
+classifiers = [
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Multimedia :: Graphics :: 3D Modeling",
+]
+
+dependencies = [
+    "numpy>=1.24",
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+# MCP transport layer. Kept optional so parsers/core can be used as a plain library
+# (and so CI on Linux can run the full unit-test suite without the SDK).
+mcp = ["mcp>=1.2.0"]
+# Windows-only MMD process/GUI automation.
+win32 = ["pywin32>=306; sys_platform == 'win32'", "pyautogui>=0.9.54"]
+# Audio analysis / lip-sync.
+audio = ["librosa>=0.10", "soundfile>=0.12"]
+# Screenshot evaluation + pose estimation.
+vision = ["opencv-python>=4.8", "mediapipe>=0.10", "Pillow>=10.0"]
+dev = ["pytest>=7.4", "pytest-mock>=3.11", "pytest-cov>=4.1", "ruff>=0.4"]
+all = ["mmd-mcp-server[mcp,win32,audio,vision,dev]"]
+
+[project.scripts]
+mmd-mcp = "mmd_mcp.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/ailingmeng585-ship-it/MikuMikuDanceMCP"
+Issues = "https://github.com/ailingmeng585-ship-it/MikuMikuDanceMCP/issues"
+
+[tool.setuptools.packages.find]
+include = ["mmd_mcp*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = [
+    "e2e: end-to-end tests that require a real MMD installation (Windows only)",
+    "win32: tests that require Windows APIs",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
