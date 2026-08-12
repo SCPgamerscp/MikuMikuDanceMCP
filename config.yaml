@@ -1,0 +1,104 @@
+# =============================================================================
+# mmd-mcp-server configuration
+# -----------------------------------------------------------------------------
+# All paths may contain ~ and environment variables (%USERPROFILE%, $HOME).
+# Leave a value as `null` (or delete the key) to let Auto-Discovery find it.
+# Generate/refresh this file with:  mmd-mcp setup
+# =============================================================================
+
+mmd:
+  # Absolute path to MikuMikuDance.exe. null => auto-discovery scans the
+  # candidate roots below plus the Windows registry / running processes.
+  exe_path: null
+  # Extra directories to search during auto-discovery.
+  search_roots:
+    - "C:/MMD"
+    - "C:/Program Files/MikuMikuDance"
+    - "C:/Program Files (x86)/MikuMikuDance"
+    - "~/Desktop/MMD"
+    - "~/Documents/MMD"
+  # Seconds to wait for the MMD main window after launching the process.
+  startup_timeout_sec: 30
+  # MMD is single-instance friendly only; refuse to spawn a second process.
+  single_instance: true
+
+# -----------------------------------------------------------------------------
+# SECURITY: workspace sandbox.
+# Every write performed by the server is confined to `workspace.root`
+# (plus any directory listed in extra_write_dirs). Reads are additionally
+# allowed from read_only_dirs (asset libraries).
+# -----------------------------------------------------------------------------
+workspace:
+  root: "~/mmd-mcp-workspace"
+  extra_write_dirs: []
+  read_only_dirs:
+    - "~/mmd-mcp-workspace/assets"
+  # Files the server is ever allowed to create/modify.
+  allowed_write_extensions: [".vmd", ".pmm", ".pmx", ".png", ".jpg", ".avi", ".mp4", ".wav", ".json", ".yaml", ".log", ".db", ".txt"]
+  # Hard ceiling for a single written file (MB). Guards runaway generation.
+  max_write_size_mb: 2048
+
+# -----------------------------------------------------------------------------
+# SECURITY: user approval gates (second safeguard).
+# When an operation listed here is requested the server returns an
+# `approval_required` payload describing the change and refuses to act until
+# the client calls `approve_action(approval_token=...)`.
+# -----------------------------------------------------------------------------
+approval:
+  enabled: true
+  require_for:
+    - file_write        # saving .vmd / .pmx
+    - project_update    # writing / patching .pmm
+    - render            # video rendering (long, destructive of time)
+    - process_launch    # starting or killing MikuMikuDance.exe
+    - pose_fix          # automatic physics / collision correction
+  # Approval tokens expire after this many seconds.
+  token_ttl_sec: 900
+
+assets:
+  # Roots indexed into SQLite by `asset_manager.indexer`.
+  library_roots:
+    - "~/mmd-mcp-workspace/assets"
+  index_db: "~/mmd-mcp-workspace/.cache/assets.sqlite3"
+  thumbnail_dir: "~/mmd-mcp-workspace/.cache/thumbnails"
+  # The user's explicit asset instruction always wins over search ranking.
+  user_instruction_priority: true
+
+render:
+  # MMD natively writes uncompressed AVI; FFmpeg transcodes it afterwards.
+  ffmpeg_path: null            # null => look up on PATH
+  output_dir: "~/mmd-mcp-workspace/output"
+  container: "mp4"
+  video_codec: "libx264"       # or "libx265" / "h264_nvenc"
+  crf: 18
+  preset: "slow"
+  audio_codec: "aac"
+  audio_bitrate: "320k"
+  fps: 60
+  keep_intermediate_avi: false
+
+motion:
+  fps: 30                      # VMD frames are 1/30s by default
+  default_easing: "ease_in_out"
+  # Smoothing / key-reduction defaults used by cleanup tools.
+  smoothing_window: 3
+  key_reduction_tolerance_deg: 0.35
+  key_reduction_tolerance_pos: 0.01
+
+vision:
+  enabled: true
+  backend: "mediapipe"         # mediapipe | openpose | none
+  screenshot_dir: "~/mmd-mcp-workspace/.cache/screenshots"
+  # Pose is re-evaluated at most this many times per auto-tuning loop.
+  max_feedback_iterations: 3
+
+logging:
+  level: "INFO"
+  file: "~/mmd-mcp-workspace/logs/mmd-mcp.log"
+  # Emit MCP progress notifications (e.g. "VMD 計算中 40%").
+  progress_notifications: true
+
+plugins:
+  enabled: true
+  search_paths:
+    - "~/mmd-mcp-workspace/plugins"
